@@ -2,7 +2,7 @@
 
 set -e
 
-pip3 install clint pyserial setuptools adafruit-nrfutil
+pip3 install clint pyserial setuptools adafruit-nrfutil adafruit-uf2
 
 # Only install stuff if it is really missing. This should never be executed,
 # as the default image contains clang-format v10, v11 (default) and v12.
