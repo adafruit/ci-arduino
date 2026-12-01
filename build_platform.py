@@ -300,37 +300,22 @@ def glob1(pattern):
     return result[0]
 
 
-def download_uf2_utils():
-    """Downloads uf2conv tools if we don't already have them
-    """
-    cmd = "wget -nc --no-check-certificate http://raw.githubusercontent.com/microsoft/uf2/master/utils/uf2families.json https://raw.githubusercontent.com/microsoft/uf2/master/utils/uf2conv.py"
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
-    r = proc.wait(timeout=60)
-    out = proc.stdout.read()
-    err = proc.stderr.read()
-    if r != 0:
-        ColorPrint.print_fail("Failed to download UF2 Utils!")
-        ColorPrint.print_fail(out.decode("utf-8"))
-        ColorPrint.print_fail(err.decode("utf-8"))
-        return False
-    return True
-
-
 def is_espressif_family(family_id):
     """Returns True if a UF2 family id belongs to an Espressif chip, per the
-    uf2families.json downloaded by download_uf2_utils().
+    uf2families.json shipped in the adafruit-uf2 package.
     :param str family_id: The UF2 family id, e.g. "0xc47e5767".
     """
     if not family_id:
         return False
     try:
-        with open("uf2families.json") as f:
-            families = json.load(f)
-    except (OSError, ValueError):
+        from adafruit_uf2 import load_families
+        families = load_families()
+        family_id = int(family_id, 0)
+    except (ImportError, OSError, ValueError):
         return False
-    for family in families:
-        if family["id"].lower() == family_id.lower():
-            return family["short_name"].upper().startswith("ESP32")
+    for short_name, short_id in families.items():
+        if short_id == family_id:
+            return short_name.upper().startswith("ESP32")
     return False
 
 
@@ -340,7 +325,9 @@ def generate_uf2(platform, fqbn, example_path):
     :param str fqbn: The fully qualified board name.
     :param str example_path: A path to the compiled .bin or .hex file.
     """
-    if not download_uf2_utils():
+    # uf2conv is the console script of the adafruit-uf2 package (see actions_install.sh)
+    if shutil.which("uf2conv") is None:
+        ColorPrint.print_fail("uf2conv not found! Install it with: pip3 install adafruit-uf2")
         return None
 
     cli_build_uf2_path = "build/*.*." + fqbn.split(':')[2] + "/*.uf2"
@@ -363,12 +350,12 @@ def generate_uf2(platform, fqbn, example_path):
         cli_build_hex_path = "build/*.*." + fqbn.split(':')[2] + "/*.hex"
         hex_input_file = glob1(os.path.join(example_path, cli_build_hex_path))
         output_file = os.path.splitext(hex_input_file)[0] + ".uf2"
-        cmd = ['python3', 'uf2conv.py', hex_input_file, '-c', '-f', family_id, '-o', output_file]
+        cmd = ['uf2conv', hex_input_file, '-c', '-f', family_id, '-o', output_file]
     else:
         cli_build_path = "build/*.*." + fqbn.split(':')[2] + "/*.ino.bin"
         input_file = glob1(os.path.join(example_path, cli_build_path))
         output_file = os.path.splitext(input_file)[0] + ".uf2"
-        cmd = ['python3', 'uf2conv.py', input_file, '-c', '-f', family_id, '-b', "0x0000", '-o', output_file]
+        cmd = ['uf2conv', input_file, '-c', '-f', family_id, '-b', "0x0000", '-o', output_file]
 
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if BUILD_TIMEOUT:
