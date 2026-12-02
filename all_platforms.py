@@ -176,6 +176,7 @@ ALL_PLATFORMS={
 
     # CH32v2 (openwch)
     "CH32V20x_EVT": ["WCH:ch32v:CH32V20x_EVT:usb=tinyusb_usbd", None, None],
+  
     # WCH MCU's (ch32-community core)
     "ch32_community_ch32l10x": ["ch32-community:ch32v:CH32L10x_EVT", None, None],
     "ch32_community_ch32v00x": ["ch32-community:ch32v:CH32V00x_EVT", None, None],
@@ -186,6 +187,9 @@ ALL_PLATFORMS={
     "ch32_community_ch32v30x_tinyusb_usbhs" : ["ch32-community:ch32v:CH32V30x_EVT:usb=tinyusb_usbhs", None, None],
     "ch32_community_ch32vm00X": ["ch32-community:ch32v:CH32VM00X_EVT", None, None],
     "ch32_community_ch32x035": ["ch32-community:ch32v:CH32X035_EVT", None, None],
+    # Metro CH32V4x7 (ch32-community)
+    "ch32_community_metro_ch32v407": ["ch32-community:ch32v:CH32V4x7_BOARDS:pnum=ADAFRUIT_METRO_CH32V407", "0x7b8c32a7", None],
+    "ch32_community_metro_ch32v467": ["ch32-community:ch32v:CH32V4x7_BOARDS:pnum=ADAFRUIT_METRO_CH32V467", "0x7b8c32a7", None],
 
     # groupings
     "main_platforms" : ("uno", "leonardo", "mega2560", "zero", "qtpy_m0",
