@@ -55,6 +55,12 @@ supplied entries to `boards.local.txt` only when absent and selects the matching
 C-package linker script. Existing local entries and future native core entries
 are preserved.
 
+### Adafruit Jaywalk
+
+Use `python3 ci/build_platform.py jaywalk` to build for the Jaywalk TinyUF2 board.
+CI uses the latest CH32 Community release with Jaywalk support, or the pinned
+Jaywalk BSP while the board is awaiting release.
+
 ### Dependencies
 
 Any library dependencies included in the [`library.properties`](https://arduino.github.io/arduino-cli/0.19/library-specification/#libraryproperties-file-format) are automatically installed before the tests are started. To install additional dependencies (e.g., those required for some examples but not the library itself) using [`arduino-cli`](https://arduino.github.io/arduino-cli/0.19/commands/arduino-cli_lib_install/), you could add additional steps to the `githubci.yml` file. For example:
