@@ -504,6 +504,7 @@ def test_examples_in_folder(platform, folderpath):
 def main():
     # Test platforms
     platforms = []
+    installed_fqbns = set()
 
     # expand groups:
     for arg in sys.argv[1:]:
@@ -513,6 +514,11 @@ def main():
         elif isinstance(platform, tuple):
             for p in platform:
                 platforms.append(p)
+        elif arg.count(':') in (2, 3):
+            # A workflow can provision a source BSP before invoking this runner.
+            ALL_PLATFORMS[arg] = [arg, None, None]
+            installed_fqbns.add(arg)
+            platforms.append(arg)
         else:
             print("Unknown platform: ", arg)
             exit(-1)
@@ -524,7 +530,8 @@ def main():
         fqbn = ALL_PLATFORMS[platform][0]
         print('#'*80)
         ColorPrint.print_info("SWITCHING TO "+fqbn)
-        install_platform(":".join(fqbn.split(':', 2)[0:2]), ALL_PLATFORMS[platform]) # take only first two elements
+        if platform not in installed_fqbns:
+            install_platform(":".join(fqbn.split(':', 2)[0:2]), ALL_PLATFORMS[platform]) # take only first two elements
         print('#'*80)
         if not IS_LEARNING_SYS:
             test_examples_in_folder(platform, BUILD_DIR+"/examples")

@@ -55,6 +55,14 @@ supplied entries to `boards.local.txt` only when absent and selects the matching
 C-package linker script. Existing local entries and future native core entries
 are preserved.
 
+### Preinstalled boards
+
+To build for a board whose core and toolchain the workflow has already installed,
+pass its full Arduino board name directly, for example
+`python3 ci/build_platform.py ch32-local:ch32v:adafruit_jaywalk`. Library
+dependency installation and example compilation run as usual. Named platforms
+such as `metro_m4` continue to install their cores automatically.
+
 ### Dependencies
 
 Any library dependencies included in the [`library.properties`](https://arduino.github.io/arduino-cli/0.19/library-specification/#libraryproperties-file-format) are automatically installed before the tests are started. To install additional dependencies (e.g., those required for some examples but not the library itself) using [`arduino-cli`](https://arduino.github.io/arduino-cli/0.19/commands/arduino-cli_lib_install/), you could add additional steps to the `githubci.yml` file. For example:
