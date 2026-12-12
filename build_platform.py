@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import collections
 from contextlib import contextmanager
 from pathlib import Path
@@ -66,8 +67,7 @@ CROSS = u'\N{cross mark}'
 CHECK = u'\N{check mark}'
 
 # arduino-cli stores an index under its file name. ch32-community's used to be package_ch32v_index.json, same as openwch's.
-# It was renamed upstream on 2026-11-09; the triple "m" is in the real file name.
-CH32_COMMUNITY_INDEX_URL = "https://github.com/ch32-community/board_manager_files/raw/main/package_ch32-commmunity_index.json"
+CH32_COMMUNITY_INDEX_URL = "https://github.com/ch32-community/board_manager_files/raw/main/package_ch32-community_index.json"
 CH32_COMMUNITY_INDEX = os.path.expanduser("~/.arduino15/package_ch32-community_index.json")
 
 BSP_URLS = (
@@ -403,13 +403,12 @@ def group_output(title):
         sys.stdout.flush()
 
 
-def test_examples_in_folder(platform, folderpath):
+def test_examples_in_folder(platform, folderpath, fqbn):
     global success
-    fqbn = ALL_PLATFORMS[platform][0]
     for example in sorted(os.listdir(folderpath)):
         examplepath = folderpath+"/"+example
         if os.path.isdir(examplepath):
-            test_examples_in_folder(platform, examplepath)
+            test_examples_in_folder(platform, examplepath, fqbn)
             continue
         if not examplepath.endswith(".ino"):
             continue
@@ -501,6 +500,36 @@ def test_examples_in_folder(platform, folderpath):
             success = 1
 
 
+@contextmanager
+def installed_board(platform):
+    board = ALL_PLATFORMS[platform]
+    fqbn = board[0]
+    install_platform(":".join(fqbn.split(":")[:2]), board)
+    if platform == "jaywalk":
+        boards = json.loads(subprocess.check_output(
+            ["arduino-cli", "board", "listall", "Jaywalk", "--json"], text=True))
+        if not any(entry["fqbn"] == fqbn for entry in boards.get("boards", [])):
+            # Use the tested BSP from ch32-community/arduino_core_ch32#187.
+            sketchbook = subprocess.check_output(
+                ["arduino-cli", "config", "get", "directories.user"], text=True).strip()
+            hardware = Path(sketchbook) / "hardware"
+            hardware.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix="jaywalk-ci-", dir=hardware) as vendor:
+                core = Path(vendor) / "ch32v"
+                revision = "1d54cc80b698286a84b02f7c9403b12ad771be20"
+                print("Installing Jaywalk BSP", revision, flush=True)
+                subprocess.run(["git", "init", "-q", core], check=True)
+                subprocess.run(["git", "fetch", "--depth=1",
+                                "https://github.com/ladyada-eagleclaw/arduino_core_ch32.git",
+                                revision], cwd=core, check=True)
+                subprocess.run(["git", "checkout", "-q", "--detach", revision], cwd=core, check=True)
+                subprocess.run(["git", "submodule", "update", "--init", "--recursive", "--depth=1"],
+                               cwd=core, check=True)
+                yield Path(vendor).name + ":ch32v:adafruit_jaywalk"
+            return
+    yield fqbn
+
+
 def main():
     # Test platforms
     platforms = []
@@ -521,17 +550,12 @@ def main():
     install_library_deps()
 
     for platform in platforms:
-        fqbn = ALL_PLATFORMS[platform][0]
-        print('#'*80)
-        ColorPrint.print_info("SWITCHING TO "+fqbn)
-        # Jaywalk workflows supply the board definition until its BSP is released.
-        if platform != "jaywalk":
-            install_platform(":".join(fqbn.split(':', 2)[0:2]), ALL_PLATFORMS[platform]) # take only first two elements
-        print('#'*80)
-        if not IS_LEARNING_SYS:
-            test_examples_in_folder(platform, BUILD_DIR+"/examples")
-        else:
-            test_examples_in_folder(platform, BUILD_DIR)
+        with installed_board(platform) as fqbn:
+            print('#'*80)
+            ColorPrint.print_info("SWITCHING TO "+fqbn)
+            print('#'*80)
+            folder = BUILD_DIR if IS_LEARNING_SYS else BUILD_DIR+"/examples"
+            test_examples_in_folder(platform, folder, fqbn)
 
 
 if __name__ == "__main__":

@@ -58,9 +58,8 @@ are preserved.
 ### Adafruit Jaywalk
 
 Use `python3 ci/build_platform.py jaywalk` to build for the Jaywalk TinyUF2 board.
-Until its board definition ships in the CH32 Community BSP, the workflow must
-install the compiler and place the board core in `~/Arduino/hardware/ch32-local/ch32v`
-before invoking the runner.
+CI uses the latest CH32 Community release with Jaywalk support, or the pinned
+Jaywalk BSP while the board is awaiting release.
 
 ### Dependencies
 
