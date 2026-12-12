@@ -55,13 +55,12 @@ supplied entries to `boards.local.txt` only when absent and selects the matching
 C-package linker script. Existing local entries and future native core entries
 are preserved.
 
-### Preinstalled boards
+### Adafruit Jaywalk
 
-To build for a board whose core and toolchain the workflow has already installed,
-pass its full Arduino board name directly, for example
-`python3 ci/build_platform.py ch32-local:ch32v:adafruit_jaywalk`. Library
-dependency installation and example compilation run as usual. Named platforms
-such as `metro_m4` continue to install their cores automatically.
+Use `python3 ci/build_platform.py jaywalk` to build for the Jaywalk TinyUF2 board.
+Until its board definition ships in the CH32 Community BSP, the workflow must
+install the compiler and place the board core in `~/Arduino/hardware/ch32-local/ch32v`
+before invoking the runner.
 
 ### Dependencies
 
