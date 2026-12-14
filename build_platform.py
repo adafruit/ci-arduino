@@ -401,6 +401,17 @@ def group_output(title):
         sys.stdout.flush()
 
 
+@contextmanager
+def timed_step(title):
+    """Print the elapsed time for one build step without changing its result."""
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        elapsed = time.perf_counter() - start
+        print(f"[timing] {title}: {elapsed:.2f}s", flush=True)
+
+
 def test_examples_in_folder(platform, folderpath, fqbn):
     global success
     for example in sorted(os.listdir(folderpath)):
@@ -502,7 +513,8 @@ def test_examples_in_folder(platform, folderpath, fqbn):
 def installed_board(platform):
     board = ALL_PLATFORMS[platform]
     fqbn = board[0]
-    install_platform(":".join(fqbn.split(":")[:2]), board)
+    with timed_step(f"Install platform ({platform})"):
+        install_platform(":".join(fqbn.split(":")[:2]), board)
     if platform == "jaywalk":
         boards = json.loads(subprocess.check_output(
             ["arduino-cli", "board", "listall", "Jaywalk", "--json"], text=True))
@@ -545,7 +557,8 @@ def main():
             exit(-1)
 
     # Install libraries deps
-    install_library_deps()
+    with timed_step("Install library dependencies"):
+        install_library_deps()
 
     for platform in platforms:
         with installed_board(platform) as fqbn:
@@ -553,7 +566,8 @@ def main():
             ColorPrint.print_info("SWITCHING TO "+fqbn)
             print('#'*80)
             folder = BUILD_DIR if IS_LEARNING_SYS else BUILD_DIR+"/examples"
-            test_examples_in_folder(platform, folder, fqbn)
+            with timed_step(f"Build examples ({platform})"):
+                test_examples_in_folder(platform, folder, fqbn)
 
 
 if __name__ == "__main__":
