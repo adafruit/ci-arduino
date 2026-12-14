@@ -11,6 +11,8 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: '3.x'
+    - name: test timing helper
+      run: python3 -m unittest tests.test_build_platform -v
     - name: pre-install
       run: bash ./actions_install.sh
     - name: test platforms
